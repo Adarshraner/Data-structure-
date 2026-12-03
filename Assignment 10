@@ -1,0 +1,87 @@
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct Node {
+    string name;
+    Node *left, *right;
+
+    Node(string n) {
+        name = n;
+        left = right = NULL;
+    }
+};
+
+Node* insert(Node* root, string name) {
+    if (root == NULL)
+        return new Node(name);
+
+    if (name < root->name)
+        root->left = insert(root->left, name);
+    else
+        root->right = insert(root->right, name);
+
+    return root;
+}
+
+void inorder(Node* root) {
+    if (root == NULL)
+        return;
+
+    inorder(root->left);
+    cout << root->name << " ";
+    inorder(root->right);
+}
+
+void preorder(Node* root) {
+    if (root == NULL)
+        return;
+
+    cout << root->name << " ";
+    preorder(root->left);
+    preorder(root->right);
+}
+
+void postorder(Node* root) {
+    if (root == NULL)
+        return;
+
+    postorder(root->left);
+    postorder(root->right);
+    cout << root->name << " ";
+}
+
+int main() {
+    Node* root = NULL;
+    int ch;
+    string name;
+
+    do {
+        cout << "\n1.Add File";
+        cout << "\n2.Display Inorder";
+        cout << "\n3.Display Preorder";
+        cout << "\n4.Display Postorder";
+        cout << "\n0.Exit";
+        cout << "\nEnter choice: ";
+        cin >> ch;
+
+        if (ch == 1) {
+            cout << "Enter file name: ";
+            cin >> name;
+
+            root = insert(root, name);
+        }
+        else if (ch == 2) {
+            inorder(root);
+        }
+        else if (ch == 3) {
+            preorder(root);
+        }
+        else if (ch == 4) {
+            postorder(root);
+        }
+
+    } while (ch != 0);
+
+    return 0;
+}
