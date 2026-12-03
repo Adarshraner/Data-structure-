@@ -1,0 +1,70 @@
+#include "Graph.h"
+
+int main() {
+    Graph g({
+        "Central", "Market", "College",
+        "Hospital", "Station"
+    });
+
+    g.addEdge(0, 1, 4);
+    g.addEdge(0, 2, 2);
+    g.addEdge(1, 2, 1);
+    g.addEdge(1, 3, 5);
+    g.addEdge(2, 3, 8);
+    g.addEdge(2, 4, 10);
+    g.addEdge(3, 4, 2);
+
+    int ch;
+
+    do {
+        cout << "\n1.Show locations 2.BFS 3.DFS"
+             << " 4.Dijkstra 5.Prim 6.Greedy route"
+             << " 0.Exit\nChoice: ";
+
+        cin >> ch;
+
+        if (ch == 1) {
+            g.showLocations();
+        }
+        else if (ch == 2 || ch == 3) {
+            int s;
+
+            cout << "Start location index: ";
+            cin >> s;
+
+            if (s >= 0 && s < 5) {
+                if (ch == 2) g.bfs(s);
+                else g.dfs(s);
+            }
+            else {
+                cout << "Invalid index.\n";
+            }
+        }
+        else if (ch == 4) {
+            int s, d;
+
+            cout << "Source and destination index: ";
+            cin >> s >> d;
+
+            if (s >= 0 && s < 5 && d >= 0 && d < 5)
+                g.dijkstra(s, d);
+            else
+                cout << "Invalid index.\n";
+        }
+        else if (ch == 5) {
+            g.prim();
+        }
+        else if (ch == 6) {
+            int s;
+
+            cout << "Start index: ";
+            cin >> s;
+
+            if (s >= 0 && s < 5)
+                g.greedyRoute(s);
+            else
+                cout << "Invalid index.\n";
+        }
+
+    } while (ch != 0);
+}
