@@ -1,0 +1,208 @@
+#ifndef SIMPLE_GRAPH_H
+#define SIMPLE_GRAPH_H
+
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <string>
+#include <limits>
+#include <functional>
+using namespace std;
+
+class Graph {
+    int n;
+    vector<string> names;
+    vector<vector<pair<int, int>>> adj;
+
+public:
+    Graph(vector<string> labels)
+        : n((int)labels.size()),
+          names(labels), adj(n) {}
+
+    void addEdge(int u, int v, int w) {
+        if (u < 0 || v < 0 || u >= n || v >= n || w < 0) {
+            cout << "Invalid edge.\n";
+            return;
+        }
+
+        adj[u].push_back({v, w});
+        adj[v].push_back({u, w});
+    }
+
+    void showLocations() {
+        for (int i = 0; i < n; i++)
+            cout << i << " : " << names[i] << "\n";
+    }
+
+    void bfs(int start) {
+        vector<bool> seen(n, false);
+        queue<int> q;
+
+        q.push(start);
+        seen[start] = true;
+
+        cout << "BFS: ";
+
+        while (!q.empty()) {
+            int u = q.front();
+            q.pop();
+
+            cout << names[u] << " ";
+
+            for (auto e : adj[u]) {
+                if (!seen[e.first]) {
+                    seen[e.first] = true;
+                    q.push(e.first);
+                }
+            }
+        }
+
+        cout << "\n";
+    }
+
+    void dfsRec(int u, vector<bool>& seen) {
+        seen[u] = true;
+        cout << names[u] << " ";
+
+        for (auto e : adj[u]) {
+            if (!seen[e.first])
+                dfsRec(e.first, seen);
+        }
+    }
+
+    void dfs(int start) {
+        vector<bool> seen(n, false);
+
+        cout << "DFS: ";
+        dfsRec(start, seen);
+        cout << "\n";
+    }
+
+    void dijkstra(int src, int dest) {
+        const int INF = numeric_limits<int>::max() / 4;
+
+        vector<int> d(n, INF), par(n, -1);
+
+        priority_queue<pair<int, int>,
+            vector<pair<int, int>>,
+            greater<pair<int, int>>> pq;
+
+        d[src] = 0;
+        pq.push({0, src});
+
+        while (!pq.empty()) {
+            auto [dist, u] = pq.top();
+            pq.pop();
+
+            if (dist != d[u])
+                continue;
+
+            for (auto [v, w] : adj[u]) {
+                if (d[v] > dist + w) {
+                    d[v] = dist + w;
+                    par[v] = u;
+                    pq.push({d[v], v});
+                }
+            }
+        }
+
+        if (d[dest] == INF) {
+            cout << "No route found.\n";
+            return;
+        }
+
+        vector<int> path;
+
+        for (int x = dest; x != -1; x = par[x])
+            path.push_back(x);
+
+        cout << "Shortest distance = " << d[dest] << "\n";
+        cout << "Route: ";
+
+        for (int i = (int)path.size() - 1; i >= 0; i--)
+            cout << names[path[i]] << (i ? " -> " : "\n");
+    }
+
+    void prim() {
+        vector<bool> used(n, false);
+        vector<int> key(n, numeric_limits<int>::max());
+        vector<int> par(n, -1);
+
+        key[0] = 0;
+        int total = 0;
+
+        for (int k = 0; k < n; k++) {
+            int u = -1;
+
+            for (int i = 0; i < n; i++) {
+                if (!used[i] &&
+                    (u == -1 || key[i] < key[u]))
+                    u = i;
+            }
+
+            if (u == -1 ||
+                key[u] == numeric_limits<int>::max()) {
+                cout << "Graph is disconnected.\n";
+                return;
+            }
+
+            used[u] = true;
+            total += key[u];
+
+            for (auto [v, w] : adj[u]) {
+                if (!used[v] && w < key[v]) {
+                    key[v] = w;
+                    par[v] = u;
+                }
+            }
+        }
+
+        cout << "Minimum spanning tree (Prim):\n";
+
+        for (int i = 1; i < n; i++) {
+            cout << names[par[i]] << " - "
+                 << names[i] << " cost "
+                 << key[i] << "\n";
+        }
+
+        cout << "Total cost = " << total << "\n";
+    }
+
+    void greedyRoute(int start) {
+        vector<bool> seen(n, false);
+
+        int cur = start;
+        int total = 0;
+
+        seen[cur] = true;
+
+        cout << "Greedy route: " << names[cur];
+
+        for (int step = 1; step < n; step++) {
+            int next = -1;
+            int best = numeric_limits<int>::max();
+
+            for (auto [v, w] : adj[cur]) {
+                if (!seen[v] && w < best) {
+                    best = w;
+                    next = v;
+                }
+            }
+
+            if (next == -1) {
+                cout << "\nSome locations are unreachable.\n";
+                return;
+            }
+
+            seen[next] = true;
+            total += best;
+            cur = next;
+
+            cout << " -> " << names[cur];
+        }
+
+        cout << "\nGreedy route cost = " << total << "\n";
+    }
+};
+
+#endif
