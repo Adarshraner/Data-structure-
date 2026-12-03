@@ -1,0 +1,226 @@
+#include <iostream>
+#include <string>
+#include <queue>
+using namespace std;
+
+struct Candidate {
+    int id, skill, interview;
+    string name;
+
+    Candidate(int i, string n, int s, int v)
+        : id(i), name(n), skill(s), interview(v) {}
+
+    int score() const {
+        return skill + interview;
+    }
+};
+
+struct Node {
+    Candidate c;
+    Node *left, *right;
+
+    Node(Candidate x)
+        : c(x), left(nullptr), right(nullptr) {}
+};
+
+Node* add(Node* r, Candidate c) {
+    if (!r) return new Node(c);
+
+    if (c.id < r->c.id)
+        r->left = add(r->left, c);
+    else if (c.id > r->c.id)
+        r->right = add(r->right, c);
+    else
+        cout << "Candidate ID already exists.\n";
+
+    return r;
+}
+
+Node* find(Node* r, int id) {
+    if (!r || r->c.id == id)
+        return r;
+
+    if (id < r->c.id)
+        return find(r->left, id);
+
+    return find(r->right, id);
+}
+
+Node* minNode(Node* r) {
+    while (r && r->left)
+        r = r->left;
+
+    return r;
+}
+
+Node* removeCandidate(Node* r, int id) {
+    if (!r) return nullptr;
+
+    if (id < r->c.id)
+        r->left = removeCandidate(r->left, id);
+    else if (id > r->c.id)
+        r->right = removeCandidate(r->right, id);
+    else {
+        if (!r->left) {
+            Node* t = r->right;
+            delete r;
+            return t;
+        }
+
+        if (!r->right) {
+            Node* t = r->left;
+            delete r;
+            return t;
+        }
+
+        Node* t = minNode(r->right);
+        r->c = t->c;
+        r->right = removeCandidate(r->right, t->c.id);
+    }
+
+    return r;
+}
+
+void inorder(Node* r) {
+    if (r) {
+        inorder(r->left);
+        cout << r->c.id << " " << r->c.name
+             << " score=" << r->c.score() << "\n";
+        inorder(r->right);
+    }
+}
+
+void preorder(Node* r) {
+    if (r) {
+        cout << r->c.id << " " << r->c.name << "\n";
+        preorder(r->left);
+        preorder(r->right);
+    }
+}
+
+void postorder(Node* r) {
+    if (r) {
+        postorder(r->left);
+        postorder(r->right);
+        cout << r->c.id << " " << r->c.name << "\n";
+    }
+}
+
+void level(Node* r) {
+    if (!r) return;
+
+    queue<Node*> q;
+    q.push(r);
+
+    while (!q.empty()) {
+        Node* p = q.front();
+        q.pop();
+
+        cout << p->c.id << " " << p->c.name << "\n";
+
+        if (p->left) q.push(p->left);
+        if (p->right) q.push(p->right);
+    }
+}
+
+struct Compare {
+    bool operator()(Candidate a, Candidate b) {
+        return a.score() < b.score();
+    }
+};
+
+int main() {
+    Node* root = nullptr;
+    int ch;
+
+    do {
+        cout << "\n1.Add 2.Update scores 3.Search 4.Remove"
+             << " 5.Inorder 6.Preorder 7.Postorder"
+             << " 8.Level-order 9.Rank candidates 0.Exit\nChoice: ";
+
+        cin >> ch;
+
+        if (ch == 1) {
+            int id, s, v;
+            string n;
+
+            cout << "ID name skill interview: ";
+            cin >> id >> n >> s >> v;
+
+            root = add(root, Candidate(id, n, s, v));
+        }
+        else if (ch == 2) {
+            int id, s, v;
+
+            cout << "ID new skill new interview: ";
+            cin >> id >> s >> v;
+
+            Node* p = find(root, id);
+
+            if (p) {
+                p->c.skill = s;
+                p->c.interview = v;
+            }
+            else {
+                cout << "Not found.\n";
+            }
+        }
+        else if (ch == 3) {
+            int id;
+
+            cout << "ID: ";
+            cin >> id;
+
+            Node* p = find(root, id);
+
+            if (p)
+                cout << p->c.name << " total score="
+                     << p->c.score() << "\n";
+            else
+                cout << "Not found.\n";
+        }
+        else if (ch == 4) {
+            int id;
+
+            cout << "ID: ";
+            cin >> id;
+
+            root = removeCandidate(root, id);
+        }
+        else if (ch >= 5 && ch <= 8) {
+            if (ch == 5) inorder(root);
+            if (ch == 6) preorder(root);
+            if (ch == 7) postorder(root);
+            if (ch == 8) level(root);
+        }
+        else if (ch == 9) {
+            priority_queue<Candidate,
+                vector<Candidate>, Compare> h;
+
+            queue<Node*> q;
+
+            if (root) q.push(root);
+
+            while (!q.empty()) {
+                Node* p = q.front();
+                q.pop();
+
+                h.push(p->c);
+
+                if (p->left) q.push(p->left);
+                if (p->right) q.push(p->right);
+            }
+
+            cout << "Candidates ranked by score:\n";
+
+            while (!h.empty()) {
+                Candidate c = h.top();
+                h.pop();
+
+                cout << c.name << " ID=" << c.id
+                     << " score=" << c.score() << "\n";
+            }
+        }
+
+    } while (ch != 0);
+}
