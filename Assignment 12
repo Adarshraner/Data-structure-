@@ -1,0 +1,204 @@
+#include <iostream>
+#include <queue>
+using namespace std;
+
+struct Product {
+    int id, quantity;
+};
+
+struct Node {
+    Product p;
+    Node *left, *right;
+
+    Node(Product x)
+        : p(x), left(nullptr), right(nullptr) {}
+};
+
+Node* add(Node* r, Product p) {
+    if (!r) return new Node(p);
+
+    if (p.id < r->p.id)
+        r->left = add(r->left, p);
+    else if (p.id > r->p.id)
+        r->right = add(r->right, p);
+    else
+        r->p.quantity = p.quantity;
+
+    return r;
+}
+
+Node* search(Node* r, int id) {
+    if (!r || r->p.id == id)
+        return r;
+
+    if (id < r->p.id)
+        return search(r->left, id);
+
+    return search(r->right, id);
+}
+
+Node* minNode(Node* r) {
+    while (r && r->left)
+        r = r->left;
+
+    return r;
+}
+
+Node* erase(Node* r, int id) {
+    if (!r) return nullptr;
+
+    if (id < r->p.id)
+        r->left = erase(r->left, id);
+    else if (id > r->p.id)
+        r->right = erase(r->right, id);
+    else {
+        if (!r->left) {
+            Node* t = r->right;
+            delete r;
+            return t;
+        }
+
+        if (!r->right) {
+            Node* t = r->left;
+            delete r;
+            return t;
+        }
+
+        Node* t = minNode(r->right);
+        r->p = t->p;
+        r->right = erase(r->right, t->p.id);
+    }
+
+    return r;
+}
+
+void inorder(Node* r) {
+    if (r) {
+        inorder(r->left);
+        cout << "ID " << r->p.id
+             << " Qty " << r->p.quantity << "\n";
+        inorder(r->right);
+    }
+}
+
+void preorder(Node* r) {
+    if (r) {
+        cout << r->p.id << " ";
+        preorder(r->left);
+        preorder(r->right);
+    }
+}
+
+void postorder(Node* r) {
+    if (r) {
+        postorder(r->left);
+        postorder(r->right);
+        cout << r->p.id << " ";
+    }
+}
+
+void level(Node* r) {
+    if (!r) return;
+
+    queue<Node*> q;
+    q.push(r);
+
+    while (!q.empty()) {
+        Node* p = q.front();
+        q.pop();
+
+        cout << p->p.id << " ";
+
+        if (p->left) q.push(p->left);
+        if (p->right) q.push(p->right);
+    }
+}
+
+struct LowFirst {
+    bool operator()(Product a, Product b) {
+        return a.quantity > b.quantity;
+    }
+};
+
+int main() {
+    Node* root = nullptr;
+    int ch;
+
+    do {
+        cout << "\n1.Add/update 2.Search 3.Delete"
+             << " 4.Inorder report 5.Preorder"
+             << " 6.Postorder 7.Level-order"
+             << " 8.Urgent restock 0.Exit\nChoice: ";
+
+        cin >> ch;
+
+        if (ch == 1) {
+            Product p;
+
+            cout << "Product ID and quantity: ";
+            cin >> p.id >> p.quantity;
+
+            root = add(root, p);
+        }
+        else if (ch == 2) {
+            int id;
+
+            cout << "ID: ";
+            cin >> id;
+
+            Node* p = search(root, id);
+
+            if (p)
+                cout << "Quantity=" << p->p.quantity << "\n";
+            else
+                cout << "Not found.\n";
+        }
+        else if (ch == 3) {
+            int id;
+
+            cout << "ID: ";
+            cin >> id;
+
+            root = erase(root, id);
+        }
+        else if (ch == 4) {
+            inorder(root);
+        }
+        else if (ch >= 5 && ch <= 7) {
+            if (ch == 5) preorder(root);
+            if (ch == 6) postorder(root);
+            if (ch == 7) level(root);
+
+            cout << "\n";
+        }
+        else if (ch == 8) {
+            priority_queue<Product,
+                vector<Product>, LowFirst> h;
+
+            queue<Node*> q;
+
+            if (root) q.push(root);
+
+            while (!q.empty()) {
+                Node* p = q.front();
+                q.pop();
+
+                h.push(p->p);
+
+                if (p->left) q.push(p->left);
+                if (p->right) q.push(p->right);
+            }
+
+            cout << "Restock priority:\n";
+
+            while (!h.empty()) {
+                Product p = h.top();
+                h.pop();
+
+                cout << "ID " << p.id
+                     << " quantity " << p.quantity << "\n";
+            }
+        }
+
+    } while (ch != 0);
+}
